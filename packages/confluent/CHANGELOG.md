@@ -1,5 +1,13 @@
 # @effect-kafka/confluent
 
+## 0.6.3
+
+### Patch Changes
+
+- d7c8cc9: Build and test against effect 4.2.1 (and `@effect/vitest` 4.2.1). Docs now target `effect@4.2.1`. The `effect` peer range is unchanged (`^4.0.0`).
+- Updated dependencies [d7c8cc9]
+  - @effect-kafka/core@0.6.3
+
 ## 0.6.2
 
 ### Patch Changes
