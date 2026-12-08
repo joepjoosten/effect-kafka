@@ -18,8 +18,8 @@ importers:
         specifier: ^0.67.5
         version: 0.67.5
       '@effect/vitest':
-        specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
       '@types/node':
         specifier: ^25.7.0
         version: 25.9.6
@@ -27,8 +27,8 @@ importers:
         specifier: ^0.64.3
         version: 0.64.3
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.1
+        version: 4.2.1
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -58,14 +58,14 @@ importers:
         specifier: 1.10.1
         version: 1.10.1
       '@effect/vitest':
-        specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
       '@types/node':
         specifier: ^25.7.0
         version: 25.9.6
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.1
+        version: 4.2.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -79,14 +79,14 @@ importers:
   packages/core:
     devDependencies:
       '@effect/vitest':
-        specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
       '@types/node':
         specifier: ^25.7.0
         version: 25.9.6
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.1
+        version: 4.2.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -104,14 +104,14 @@ importers:
         version: link:../core
     devDependencies:
       '@effect/vitest':
-        specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
       '@types/node':
         specifier: ^25.7.0
         version: 25.9.6
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.1
+        version: 4.2.1
       kafkajs:
         specifier: 2.2.4
         version: 2.2.4
@@ -132,14 +132,14 @@ importers:
         version: link:../core
     devDependencies:
       '@effect/vitest':
-        specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
+        specifier: 4.2.1
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))
       '@types/node':
         specifier: ^25.7.0
         version: 25.9.6
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.1
+        version: 4.2.1
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -360,10 +360,10 @@ packages:
     resolution: {integrity: sha512-uL3mf3Q6F3aFOZK/qLb3eHUcztmgTIbabk0enTiA3t8nZm5EygE3eYT4+XQCp+aWCEzYcc2C3b6sljlsFGzTHg==}
     hasBin: true
 
-  '@effect/vitest@4.1.4':
-    resolution: {integrity: sha512-AKpZ6zKihCRhY7hDbiQ2yp/krw+afIkxDRjFMwwzMiyhd0iYk0WaHa9J6GGC7TUF/C7HP2dZyMVq5xC0Qm/2/g==}
+  '@effect/vitest@4.2.1':
+    resolution: {integrity: sha512-7F/u/v1xbegPssiyTjGUzpFe2U0V/+jJ4I0KgPPjdc4HNHb35fDPJBWd57Ok8GdT2EDF9n8DIa6EHMcFCCFQfg==}
     peerDependencies:
-      effect: ^4.1.4
+      effect: ^4.2.1
       vitest: '>=5.0.0 <6.0.0'
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -1026,8 +1026,8 @@ packages:
     resolution: {integrity: sha512-/ENhr1iBM1ZfDBdLRCwSuOZ6SCv6cN6Tl3xvtJDHJbFJYjiYy6AHrzPtU/FSCvEG16YTcCNqkO/xDBxaDHIh8w==}
     hasBin: true
 
-  effect@4.1.4:
-    resolution: {integrity: sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ==}
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   enquirer@2.4.1:
     resolution: {integrity: sha512-rRqJg/6gd538VHvR3PSrdRBb/1Vy2YfzHqzvbhGIQpDRKIa4FgV/54b5Q1xYSxOOwKvjXweS26E0Q+nAMwp2pQ==}
@@ -1829,9 +1829,9 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.67.5
       '@effect/tsgo-win32-x64': 0.67.5
 
-  '@effect/vitest@4.1.4(effect@4.1.4)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))':
+  '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2)))':
     dependencies:
-      effect: 4.1.4
+      effect: 4.2.1
       vitest: 5.1.0(@types/node@25.9.6)(vite@8.3.8(@types/node@25.9.6)(esbuild@0.28.2))
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -2243,7 +2243,7 @@ snapshots:
       '@dprint/win32-arm64': 0.64.3
       '@dprint/win32-x64': 0.64.3
 
-  effect@4.1.4: {}
+  effect@4.2.1: {}
 
   enquirer@2.4.1:
     dependencies:
