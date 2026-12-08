@@ -15,6 +15,4 @@ overrides:
 
 # Released less than a day before they were adopted; remove once older than minimumReleaseAge.
 minimumReleaseAgeExclude:
-  - effect@4.1.4
-  - "@effect/vitest@4.1.4"
   - vite@8.3.8
