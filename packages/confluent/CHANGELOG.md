@@ -1,5 +1,13 @@
 # @effect-kafka/confluent
 
+## 0.7.0
+
+### Patch Changes
+
+- a88c5de: Test against `@confluentinc/kafka-javascript` 1.11.1. The supported peer range is unchanged.
+- Updated dependencies [a88c5de]
+  - @effect-kafka/core@0.7.0
+
 ## 0.6.3
 
 ### Patch Changes

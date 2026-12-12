@@ -1,5 +1,12 @@
 # @effect-kafka/kafkajs
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [a88c5de]
+  - @effect-kafka/core@0.7.0
+
 ## 0.6.3
 
 ### Patch Changes
