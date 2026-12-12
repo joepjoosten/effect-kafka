@@ -1,5 +1,11 @@
 # @effect-kafka/core
 
+## 0.7.0
+
+### Minor Changes
+
+- a88c5de: Export `toDriverMessage` and `nextOffset`, the message conversion and offset arithmetic shared by the KafkaJS and Confluent adapters.
+
 ## 0.6.3
 
 ### Patch Changes
