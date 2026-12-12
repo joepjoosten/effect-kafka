@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
-import { assignment, readAssignment, readSubscription, subscriptionMetadata } from "../src/consumer.js"
 import { Reader, Writer } from "../src/internal/binary.js"
+import { assignment, readAssignment, readSubscription, subscriptionMetadata } from "../src/internal/group.js"
 import { crc32c, decodeBatches, recordBatch } from "../src/internal/records.js"
 import { decode, encode } from "../src/internal/wire.js"
 

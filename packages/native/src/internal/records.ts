@@ -115,6 +115,14 @@ export const recordBatch = (
   return new Writer(limit).i64(0n).i32(batch.length).raw(batch).finish()
 }
 
+/**
+ * Byte offset of recordCount in a v2 batch: baseOffset(8) batchLength(4) partitionLeaderEpoch(4) magic(1)
+ * crc(4) attributes(2) lastOffsetDelta(4) firstTimestamp(8) maxTimestamp(8) producerId(8) producerEpoch(2)
+ * baseSequence(4).
+ */
+const RECORD_COUNT_OFFSET = 57
+export const batchRecordCount = (batch: Buffer): number => batch.readInt32BE(RECORD_COUNT_OFFSET)
+
 export interface DecodedRecord {
   readonly offset: bigint
   readonly timestamp: string

@@ -95,6 +95,8 @@ export const authenticate = (
       serverFinal.has("e") || actual.length !== expected.length || !timingSafeEqual(actual, expected)
     ) throw new Error("SCRAM server verification failed")
   }).pipe(Effect.catchCauseIf(
-    (cause) => !Cause.hasInterrupts(cause),
+    // Transport failures from `perform` stay typed so callers can retry or fail over to another broker.
+    // Protocol and credential failures are thrown, and are replaced so no server message or secret escapes.
+    (cause) => !Cause.hasInterrupts(cause) && !Cause.hasFails(cause),
     () => Effect.fail(new KafkaError({ operation: "native.sasl", cause: new Error("SASL authentication failed") }))
   ))

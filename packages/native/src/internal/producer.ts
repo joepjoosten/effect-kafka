@@ -1,8 +1,8 @@
 import { type DeliveryReport, type KafkaError, type Message, Producer, type ProducerRecord } from "@effect-kafka/core"
 import { Effect, Layer, Semaphore } from "effect"
 import { checked, type Client, type ClientOptions, integer, makeClient } from "./client.js"
-import { frameRequest, produceRequest, produceResponse } from "./protocol.js"
-import { type BatchOptions, bytes, type Compression, murmur2, recordBatch } from "./records.js"
+import { frameRequest, isTopicName, produceRequest, produceResponse } from "./protocol.js"
+import { type BatchOptions, batchRecordCount, bytes, type Compression, murmur2, recordBatch } from "./records.js"
 export interface ProducerOptions extends ClientOptions {
   readonly acks?: 1 | -1
   readonly produceTimeoutMs?: number
@@ -42,10 +42,8 @@ export const makeProducer = (client: Client, options: ProducerOptions, transacti
         semaphore.withPermits(1)(Effect.gen(function*() {
           yield* checked("native.validate", () => {
             if (
-              typeof record.topic !== "string" || !/^[a-zA-Z0-9._-]{1,249}$/.test(record.topic) ||
-              record.topic === "." || record.topic === ".."
+              !isTopicName(record.topic)
             ) throw new Error("Invalid Kafka topic name")
-            if (record.messages.length > config.maxRequestBytes) throw new Error("Too many messages")
           })
           if (record.messages.length === 0) return []
           const metadata = yield* discover(record.topic)
@@ -104,7 +102,7 @@ export const makeProducer = (client: Client, options: ProducerOptions, transacti
                 address,
                 body,
                 partitions: [...batches.keys()],
-                counts: new Map([...batches].map(([id, batch]) => [id, batch.readInt32BE(57)]))
+                counts: new Map([...batches].map(([id, batch]) => [id, batchRecordCount(batch)]))
               }
             })
           })

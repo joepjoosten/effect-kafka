@@ -1,3 +1,4 @@
+import { KafkaError } from "@effect-kafka/core"
 import { Cause, Effect, Exit, Redacted } from "effect"
 import { createHash, createHmac, pbkdf2Sync } from "node:crypto"
 import { expect, test } from "vitest"
@@ -77,6 +78,14 @@ test("authentication preserves interruption", async () => {
     authenticate({ mechanism: "plain", username: "user", password: "pencil" }, () => Effect.interrupt)
   )
   expect(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause)).toBe(true)
+})
+test("transport failures are not reported as authentication failures", async () => {
+  const transport = new KafkaError({ operation: "native.connect", cause: new Error("ECONNREFUSED") })
+  const error = await Effect.runPromise(
+    authenticate({ mechanism: "plain", username: "user", password: "pencil" }, () => Effect.fail(transport))
+      .pipe(Effect.flip)
+  )
+  expect(error).toBe(transport)
 })
 
 for (const mechanism of ["scram-sha-256", "scram-sha-512"] as const) {

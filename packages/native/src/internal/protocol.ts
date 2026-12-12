@@ -10,6 +10,35 @@ export class KafkaBrokerError extends Data.TaggedError("KafkaBrokerError")<{
   readonly topic?: string
   readonly partition?: number
 }> {}
+/** Kafka protocol error codes used by this client (see Apache Kafka's Errors.java). */
+export const ErrorCode = {
+  OffsetOutOfRange: 1,
+  UnknownTopicOrPartition: 3,
+  LeaderNotAvailable: 5,
+  NotLeaderOrFollower: 6,
+  CoordinatorLoadInProgress: 14,
+  CoordinatorNotAvailable: 15,
+  NotCoordinator: 16,
+  IllegalGeneration: 22,
+  UnknownMemberId: 25,
+  RebalanceInProgress: 27,
+  ConcurrentTransactions: 51,
+  MemberIdRequired: 79
+} as const
+
+/** Leader and coordinator errors that clear once metadata or the coordinator is looked up again. */
+export const isRetriableLookupError = (code: number): boolean =>
+  code === ErrorCode.UnknownTopicOrPartition ||
+  code === ErrorCode.LeaderNotAvailable ||
+  code === ErrorCode.NotLeaderOrFollower ||
+  code === ErrorCode.CoordinatorLoadInProgress ||
+  code === ErrorCode.CoordinatorNotAvailable ||
+  code === ErrorCode.NotCoordinator
+
+/** Kafka's legal topic names: 1-249 characters of [a-zA-Z0-9._-], excluding "." and "..". */
+export const isTopicName = (topic: unknown): topic is string =>
+  typeof topic === "string" && /^[a-zA-Z0-9._-]{1,249}$/.test(topic) && topic !== "." && topic !== ".."
+
 export interface Partition {
   readonly id: number
   readonly leader: number
@@ -40,13 +69,24 @@ export const responseBody = (frame: Buffer, correlation: number, flexible = fals
   if (flexible) reader.tags()
   return reader.take(reader.remaining)
 }
-export const checkVersions = (body: Buffer, api: number, version: number): void => {
+export interface ApiVersion {
+  readonly api: number
+  readonly min: number
+  readonly max: number
+}
+/** Parses an ApiVersions v0 response body. */
+export const apiVersions = (body: Buffer): ReadonlyArray<ApiVersion> => {
   const reader = new Reader(body)
   const code = reader.i16()
   if (code !== 0) throw new KafkaBrokerError({ api: "ApiVersions", code })
   const versions = reader.array(() => ({ api: reader.i16(), min: reader.i16(), max: reader.i16() }))
   reader.end()
-  if (!versions.some((entry) => entry.api === api && entry.min <= version && entry.max >= version)) {
+  return versions
+}
+export const supportsVersion = (versions: ReadonlyArray<ApiVersion>, api: number, version: number): boolean =>
+  versions.some((entry) => entry.api === api && entry.min <= version && entry.max >= version)
+export const checkVersions = (body: Buffer, api: number, version: number): void => {
+  if (!supportsVersion(apiVersions(body), api, version)) {
     throw new Error(`Broker does not support Kafka API ${api} version ${version}`)
   }
 }

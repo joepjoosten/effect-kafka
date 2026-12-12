@@ -2,7 +2,7 @@ import { type ConsumerGroupMetadata, KafkaError, type ProducerService } from "@e
 import { Context, Effect, Exit, Layer, Semaphore } from "effect"
 import { brokerError, checked, integer, makeClient } from "./internal/client.js"
 import { makeProducer, type ProducerOptions } from "./internal/producer.js"
-import { KafkaBrokerError } from "./internal/protocol.js"
+import { ErrorCode, KafkaBrokerError } from "./internal/protocol.js"
 
 export interface TransactionOptions extends ProducerOptions {
   readonly transactionalId: string
@@ -25,6 +25,14 @@ export class Transactions extends Context.Service<Transactions, {
     body: (transaction: Transaction) => Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E | KafkaError, R>
 }>()("@effect-kafka/native/Transactions") {}
+
+/** InitProducerId errors that clear after looking up the coordinator again or waiting. */
+const initRetriable: ReadonlySet<number> = new Set([
+  ErrorCode.CoordinatorLoadInProgress,
+  ErrorCode.CoordinatorNotAvailable,
+  ErrorCode.NotCoordinator,
+  ErrorCode.ConcurrentTransactions
+])
 
 export const transactionLayer = (options: TransactionOptions): Layer.Layer<Transactions, KafkaError> =>
   Layer.effect(
@@ -53,7 +61,7 @@ export const transactionLayer = (options: TransactionOptions): Layer.Layer<Trans
                   if (
                     attempt >= 10 || !error || error._tag !== "Fail" ||
                     !(error.error.cause instanceof KafkaBrokerError) ||
-                    ![14, 15, 16, 51].includes(error.error.cause.code)
+                    !initRetriable.has(error.error.cause.code)
                   ) return yield* Effect.failCause(result.cause)
                   yield* Effect.sleep(250)
                 }
