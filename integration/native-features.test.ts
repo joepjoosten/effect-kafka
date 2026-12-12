@@ -122,6 +122,31 @@ test("native consumer resumes committed offsets and keeps heartbeating during a 
     await f.close()
   }
 })
+test("native consumer fails on a deleted committed offset unless reset is enabled", async () => {
+  const f = await fixture()
+  try {
+    await send(f.topic, ["deleted-1", "deleted-2"])
+    // Commit an offset, then delete the log past it, as retention would.
+    await f.admin.setOffsets({
+      groupId: f.topic + "-group",
+      topic: f.topic,
+      partitions: [{ partition: 0, offset: "1" }]
+    })
+    await f.admin.deleteTopicRecords({ topic: f.topic, partitions: [{ partition: 0, offset: "2" }] })
+    await send(f.topic, ["kept"])
+    const error = await Effect.runPromise(
+      Consumer.pipe(
+        Effect.flatMap((c) => c.consume({ topics: [f.topic], fromBeginning: true }, () => Effect.void)),
+        Effect.provide(Native.consumerLayer({ brokers: [broker], groupId: f.topic + "-group" })),
+        Effect.flip
+      )
+    )
+    expect(error).toMatchObject({ operation: "native.consumer.fetch", cause: { api: "Fetch", code: 1 } })
+    expect(await collect(f.topic, 1, { offsetOutOfRange: "reset" })).toEqual(["kept"])
+  } finally {
+    await f.close()
+  }
+})
 test("native consumer preserves handler failure and does not commit it", async () => {
   const f = await fixture()
   try {

@@ -79,7 +79,24 @@ test("discovers leaders, checks versions, and preserves acknowledged int64 offse
   try {
     const reports = await Effect.runPromise(send({ brokers: [b.address] }, 2))
     expect(reports).toEqual([{ topicName: "events", partition: 2, errorCode: 0, baseOffset: "9007199254740993" }])
-    expect(b.apis).toEqual([18, 3, 18, 0])
+    // ApiVersions is asked once per broker; the bootstrap broker is also the leader here.
+    expect(b.apis).toEqual([18, 3, 0])
+  } finally {
+    await b.close()
+  }
+})
+test("a long-lived producer negotiates API versions once per broker", async () => {
+  const b = await broker()
+  try {
+    await Effect.runPromise(
+      Producer.pipe(
+        Effect.flatMap((producer) =>
+          Effect.repeat(producer.send({ topic: "events", messages: [{ value: "value" }] }), { times: 2 })
+        ),
+        Effect.provide(producerLayer({ brokers: [b.address], metadataRetries: 0 }))
+      )
+    )
+    expect(b.apis).toEqual([18, 3, 0, 3, 0, 3, 0])
   } finally {
     await b.close()
   }
@@ -208,7 +225,7 @@ test("native spans preserve application parents and distinguish broker failures 
     expect(parent("kafka.native.metadata")).toBe(find("kafka.native.send").spanId)
     expect(parent("kafka.native.produce")).toBe(find("kafka.native.send").spanId)
     expect(spans.filter((s) => s.name === "kafka.native.request").map((s) => s.attributes.get("kafka.api.key")))
-      .toEqual([18, 3, 18, 0])
+      .toEqual([18, 3, 0])
     for (const span of spans) {
       expect(span.status._tag).toBe("Ended")
       if (span.status._tag === "Ended") {

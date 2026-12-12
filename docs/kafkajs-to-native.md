@@ -52,15 +52,17 @@ probe. Validate readiness with a real operation against the intended broker.
 
 ## Connection cost
 
-A normal nonempty send to one leader opens **four sockets**: ApiVersions, Metadata,
-ApiVersions, then Produce. With L distinct leaders it opens **2 + 2L** sockets.
-This describes the successful ordinary producer path; discovery retries and
-transaction coordination add requests. Versions and metadata are not cached.
+A producer asks each broker for its supported API versions once and caches the
+answer. After that, a normal nonempty send to one leader opens **two sockets**:
+Metadata, then Produce. With L distinct leaders it opens **1 + L** sockets. The
+first send to a broker adds one ApiVersions socket for that broker. This describes
+the successful ordinary producer path; discovery retries and transaction
+coordination add requests. Metadata is not cached: every send looks up leaders.
 
 Each socket repeats TCP establishment and, when configured, TLS negotiation and
 SASL authentication. PLAIN adds two Kafka exchanges per socket (handshake and
 authentication); SCRAM adds three and a password derivation. A one-leader send
-therefore normally entails 12 Kafka exchanges with PLAIN or 16 with SCRAM, plus
+therefore normally entails 6 Kafka exchanges with PLAIN or 8 with SCRAM, plus
 connection establishment. Authentication is on the same socket as its API request.
 
 KafkaJS can amortize these costs across persistent connections. Native latency
@@ -118,8 +120,8 @@ These spans use the existing Effect tracer, without a new runtime dependency:
 | `kafka.native.produce`      | Produce exchange and decoded broker acknowledgement validation                   |
 
 A typical tree under `application.publish` is send → metadata → request →
-authenticate, followed by send → request (ApiVersions), then send → produce →
-request → authenticate. Without SASL there is no authentication span. Authentication
+authenticate, then send → produce → request → authenticate. The first send to a
+broker also has a request span for ApiVersions. Without SASL there is no authentication span. Authentication
 is not a pure password-derivation timer; its first exchange establishes the socket.
 A request can finish successfully while Produce fails with a broker error; inspect
 the semantic Produce/send span as well as the network exchange.

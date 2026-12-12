@@ -1,13 +1,17 @@
 import { KafkaError } from "@effect-kafka/core"
 import { Effect, Redacted } from "effect"
 import {
-  checkVersions,
+  type ApiVersion,
+  apiVersions,
+  ErrorCode,
   frameRequest,
+  isRetriableLookupError,
   KafkaBrokerError,
   type Metadata,
   metadataRequest,
   metadataResponse,
-  responseBody
+  responseBody,
+  supportsVersion
 } from "./protocol.js"
 import type { SaslOptions } from "./sasl.js"
 import { type Endpoint, endpoint, exchange, type TransportOptions } from "./transport.js"
@@ -101,10 +105,23 @@ export const makeClient = (options: ClientOptions) =>
           "kafka.tls": config.transport.tls !== undefined
         }
       }, { captureStackTrace: false }))
+    // Supported API versions per broker. A broker is asked again only when a cached answer rejects a
+    // version, which also picks up rolling upgrades. Each check otherwise costs its own connection.
+    const versions = new Map<string, ReadonlyArray<ApiVersion>>()
     const negotiate = (address: Endpoint, api: number, version: number) =>
       Effect.gen(function*() {
+        const key = `${address.host}:${address.port}`
+        const cached = versions.get(key)
+        if (cached && supportsVersion(cached, api, version)) return
         const body = yield* raw(address, 18, 0, Buffer.alloc(0))
-        yield* checked("native.versions", () => checkVersions(body, api, version))
+        const supported = yield* checked("native.versions", () => apiVersions(body))
+        versions.set(key, supported)
+        if (!supportsVersion(supported, api, version)) {
+          return yield* new KafkaError({
+            operation: "native.versions",
+            cause: new Error(`Broker does not support Kafka API ${api} version ${version}`)
+          })
+        }
       })
     const rpc = <K extends keyof Requests>(address: Endpoint, api: K, value: Requests[K]) =>
       Effect.gen(function*() {
@@ -114,7 +131,7 @@ export const makeClient = (options: ClientOptions) =>
         const response = yield* raw(address, key, version, body, flexible)
         return yield* checked(`native.${api}`, () => {
           const result = decode(api, response)
-          if ("errorCode" in result && !(api === "JoinGroup" && result.errorCode === 79)) {
+          if ("errorCode" in result && !(api === "JoinGroup" && result.errorCode === ErrorCode.MemberIdRequired)) {
             brokerError(api, result.errorCode)
           }
           return result
@@ -133,7 +150,7 @@ export const makeClient = (options: ClientOptions) =>
             last = result.error
             if (
               last.operation === "native.sasl" ||
-              (last.cause instanceof KafkaBrokerError && ![3, 5, 6, 14, 15, 16].includes(last.cause.code))
+              (last.cause instanceof KafkaBrokerError && !isRetriableLookupError(last.cause.code))
             ) return yield* last
           }
           if (attempt < config.metadataRetries) yield* Effect.sleep(100 * (attempt + 1))
@@ -151,7 +168,7 @@ export const makeClient = (options: ClientOptions) =>
             if (unavailable) {
               throw new KafkaBrokerError({
                 api: "Metadata",
-                code: unavailable.error || 5,
+                code: unavailable.error || ErrorCode.LeaderNotAvailable,
                 topic,
                 partition: unavailable.id
               })

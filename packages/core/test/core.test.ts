@@ -5,8 +5,10 @@ import {
   type ConsumerDriver,
   consumerLayer,
   type ConsumerRecord,
+  nextOffset,
   Producer,
-  producerLayer
+  producerLayer,
+  toDriverMessage
 } from "../src/index.js"
 
 const record: ConsumerRecord = {
@@ -225,5 +227,22 @@ describe("consumer", () => {
     )
     expect(error.operation).toBe("consumer.subscribe")
     expect(create).not.toHaveBeenCalled()
+  })
+})
+
+describe("driver helpers", () => {
+  test("converts byte values to Buffers and leaves unset fields out", () => {
+    const bytes = new Uint8Array([0, 1, 2, 3]).subarray(1, 3)
+    const message = toDriverMessage({ value: bytes, key: null, headers: { a: ["x", bytes], b: undefined } })
+    expect(message).toEqual({
+      value: Buffer.from([1, 2]),
+      key: null,
+      headers: { a: ["x", Buffer.from([1, 2])], b: undefined }
+    })
+    expect(Buffer.isBuffer(message.value)).toBe(true)
+    expect(toDriverMessage({ value: null })).toStrictEqual({ value: null })
+  })
+  test("computes the next offset exactly beyond 2^53", () => {
+    expect(nextOffset("9007199254740993")).toBe("9007199254740994")
   })
 })

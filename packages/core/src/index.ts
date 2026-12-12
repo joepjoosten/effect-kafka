@@ -79,6 +79,37 @@ export interface ConsumerDriver {
   readonly run: (handler: (record: ConsumerRecord) => Promise<void>) => Promise<void>
   readonly onFailure?: (handler: (cause: unknown) => void) => () => void
 }
+/** A message as KafkaJS and Confluent's KafkaJS-compatible API send it: byte values become Buffers. */
+export interface DriverMessage {
+  readonly value: string | Buffer | null
+  readonly key?: string | Buffer | null
+  readonly partition?: number
+  readonly timestamp?: string
+  readonly headers?: Record<string, string | Buffer | Array<string | Buffer> | undefined>
+}
+const driverBytes = (value: Bytes): string | Buffer => typeof value === "string" ? value : Buffer.from(value)
+/** Converts a message for a KafkaJS-compatible driver, omitting fields the message leaves unset. */
+export const toDriverMessage = (message: Message): DriverMessage => ({
+  value: message.value === null ? null : driverBytes(message.value),
+  ...(message.key === undefined ? {} : { key: message.key === null ? null : driverBytes(message.key) }),
+  ...(message.partition === undefined ? {} : { partition: message.partition }),
+  ...(message.timestamp === undefined ? {} : { timestamp: message.timestamp }),
+  ...(message.headers === undefined ? {} : {
+    headers: Object.fromEntries(
+      Object.entries(message.headers).map(([name, value]) => [
+        name,
+        value === undefined
+          ? undefined
+          : typeof value === "string" || value instanceof Uint8Array
+          ? driverBytes(value)
+          : value.map(driverBytes)
+      ])
+    )
+  })
+})
+/** The offset to commit once `offset` is processed (offset + 1), exact beyond 2^53. */
+export const nextOffset = (offset: string): string => (BigInt(offset) + 1n).toString()
+
 export const attempt = <A>(operation: string, run: () => Promise<A>): Effect.Effect<A, KafkaError> =>
   Effect.tryPromise({ try: run, catch: (cause) => new KafkaError({ operation, cause }) })
 

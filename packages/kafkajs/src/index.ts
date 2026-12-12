@@ -15,33 +15,13 @@ export interface ConsumerOptions {
   readonly autoCommit?: boolean
 }
 
-const bytes = (value: Core.Bytes): string | Buffer => typeof value === "string" ? value : Buffer.from(value)
-const headers = (value: Core.Headers): Record<string, string | Buffer | Array<string | Buffer> | undefined> =>
-  Object.fromEntries(
-    Object.entries(value).map((
-      [key, entry]
-    ) => [
-      key,
-      entry === undefined ? undefined : typeof entry === "string" || entry instanceof Uint8Array
-        ? bytes(entry) :
-        entry.map(bytes)
-    ])
-  )
-const message = (value: Core.Message) => ({
-  ...(value.partition === undefined ? {} : { partition: value.partition }),
-  ...(value.timestamp === undefined ? {} : { timestamp: value.timestamp }),
-  value: value.value === null ? null : bytes(value.value),
-  ...(value.key === undefined ? {} : { key: value.key === null ? null : bytes(value.key) }),
-  ...(value.headers === undefined ? {} : { headers: headers(value.headers) })
-})
-
 export const producerLayer = (options: ProducerOptions) =>
   Core.producerLayer(() => {
     const producer = new KafkaJS.Kafka(options.client).producer(options.producer)
     return {
       connect: () => producer.connect(),
       disconnect: () => producer.disconnect(),
-      send: (record) => producer.send({ topic: record.topic, messages: record.messages.map(message) })
+      send: (record) => producer.send({ topic: record.topic, messages: record.messages.map(Core.toDriverMessage) })
     }
   })
 
@@ -78,7 +58,7 @@ export const consumerLayer = (options: ConsumerOptions) =>
               heartbeat: Core.attempt("consumer.heartbeat", heartbeat),
               commit: Core.attempt("consumer.commit", () =>
                 consumer.commitOffsets([
-                  { topic, partition, offset: (BigInt(message.offset) + 1n).toString() }
+                  { topic, partition, offset: Core.nextOffset(message.offset) }
                 ]))
             })
         })

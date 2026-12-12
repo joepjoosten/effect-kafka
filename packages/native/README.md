@@ -68,7 +68,10 @@ and use `yield* record.commit` for manual commits, or use a transaction below.
 Failures preserve the handler's original error and do not auto-commit it.
 An explicit commit that already succeeded cannot be undone by a later failure.
 Committed offsets take precedence over `fromBeginning`, which selects earliest
-or latest when no offset is stored. Out-of-range committed offsets fail explicitly.
+or latest when no offset is stored. A position outside the partition's log (for
+example, a committed offset that retention deleted) fails with OFFSET_OUT_OF_RANGE
+by default, so records are never skipped silently. Set `offsetOutOfRange: "reset"`
+to move to the earliest offset (with `fromBeginning`) or the latest offset instead.
 Retained record callbacks reject commits after their group generation ends.
 
 `isolationLevel` defaults to `read_committed`: aborted transaction records and
@@ -190,12 +193,17 @@ blindly replay side effects after an uncertain result.
 
 Each request owns a scoped socket; SASL authentication precedes the request on
 that socket. There is no connection pool or background producer batching.
-Metadata is refreshed for each send and consumer poll. This favors simple
+Supported API versions are cached per broker, but metadata is refreshed for each
+send and consumer poll, and auto-commit sends one OffsetCommit per record. This favors simple
 resource ownership over high throughput. Ordinary sends are serialized and
 never retried automatically: a timeout or interruption can happen after delivery,
 and a multi-leader send can partially succeed. Retrying can produce duplicates.
-Consumers recover coordinator, leader, transport, and rebalance failures and
-can redeliver records; processing should tolerate redelivery.
+This includes leader changes during normal operation (broker restarts, partition
+reassignment): the send fails with a `KafkaBrokerError` such as code 6
+(NOT_LEADER_OR_FOLLOWER), and the next send discovers the new leader.
+Consumers recover coordinator, leader, transport, and rebalance failures by
+rejoining the group, backing off from 250 ms up to 10 seconds, and can redeliver
+records; processing should tolerate redelivery.
 
 Defaults: maximum request 1 MiB, response 16 MiB, Produce timeout 30 seconds,
 producer request deadline 35 seconds per authentication/request stage.
